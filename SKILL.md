@@ -4,9 +4,9 @@ description: >-
   Use this skill when the user asks to review, critique, optimize, or rewrite a
   resume (especially for AI, algorithm, backend, or software engineering roles),
   upgrade Demo/coursework projects into enterprise-grade projects, export a
-  polished 1-2 page A4 PDF resume, or generate spoken interview verbatim scripts
-  and tough follow-up Q&A defense talking points (saved as both Markdown .md and
-  Word .docx documents).
+  polished 1-2 page A4 PDF resume, generate a structured issue-diagnosis and
+  change-log report (.md + .docx), or generate spoken interview verbatim scripts
+  and tough follow-up Q&A defense talking points (.md + .docx).
 ---
 
 # Resume Optimizer & Interview Script Skill
@@ -69,26 +69,35 @@ A structured 4-stage workflow for auditing resumes, upgrading Demo-like projects
      - [ ] 中英文混排、标点、数字、列表圆点清晰整洁。
    - 若任何一项不通过，微调对应页面的 `.page-2` 行高/段距或精简孤行措辞，重新导出并再次用 `read_file` 复验，直到完全通过。
 
-### Stage 4: 生成口语化面试逐字稿并保存为 Markdown + Word 文档
+### Stage 4: 生成“问题诊断与修改清单”及“口语面试逐字稿”（双格式保存）
 
-写作规范与应答模板见 [interview-script-guide.md](./references/interview-script-guide.md)。
+写作规范与应答模板见 [audit-checklist.md](./references/audit-checklist.md) 与 [interview-script-guide.md](./references/interview-script-guide.md)。
 
-1. **编写完整口语逐字稿**（拒绝书面背诵腔），包含：
-   - **60–90 秒开场自我介绍**：自然定调身份、技术重心与核心项目亮点。
-   - **核心项目串讲逐字稿**：每个核心项目 1.5–2 分钟，按“业务痛点 → 我的核心架构/取舍 → 最难的 1–2 个踩坑与排障 → 工程验证结果”展开。
-   - **高频犀利拷打防御话术**：针对简历最易被挑战的 3–5 个点（时间线/工龄、升级后项目的真实业务落地与并发量、高指标合理性、AI 编程工具依赖度等），给出诚实、务实且加分的口语回答。
-2. **双格式持久化保存（必须执行）**：
-   - 将完整面试口语逐字稿保存为标准 Markdown 文件（例如 `<姓名>-面试口语逐字稿与拷打话术.md`），保存到与优化简历相同的输出目录。
-   - 调用配套脚本 [export_docx.ps1](./scripts/export_docx.ps1)（纯 PowerShell + .NET 零依赖生成）将上述 `.md` 文件自动转为带层级标题、高亮引用框与微软雅黑排版的 Word 文档（`.docx`）：
+1. **生成《问题诊断与修改清单》文档（必须保存 `.md` + `.docx`）**：
+   - 将 Stage 1 诊断出的全部雷区与 Stage 2 的每一处重构整理为结构化复盘文档（例如 `<姓名>-问题诊断与修改清单.md`），必须包含：
+     - **致命雷区与不合理点清单**（按高危 / 中危 / 排版硬伤分级，附原简历具体位置）；
+     - **核心修改前后对照表（改前 → 改后 → 修改原因）**，让候选人一目了然知道改了什么、为什么这么改；
+     - **Demo 项目企业级升级明细**（说明锚定了什么业务场景、保留了哪些真实技术栈、去除了哪些玩具化表述）；
+     - **投递前人工核对清单**（提醒候选人核对时间线、实测指标、公司脱敏写法、邮箱/照片等）。
+   - 调用 [export_docx.ps1](./scripts/export_docx.ps1) 同步导出 Word 版本（`<姓名>-问题诊断与修改清单.docx`）。
+2. **生成《面试口语逐字稿与拷打防御话术》（必须保存 `.md` + `.docx`）**：
+   - 编写自然口语稿（拒绝书面背诵腔），包含：
+     - **60–90 秒开场自我介绍**：自然定调身份、技术重心与核心项目亮点。
+     - **核心项目串讲逐字稿**：每个核心项目 1.5–2 分钟，按“业务痛点 → 我的核心架构/取舍 → 最难的 1–2 个踩坑与排障 → 工程验证结果”展开。
+     - **高频犀利拷打防御话术**：针对简历最易被挑战的 3–5 个点（时间线/工龄、升级后项目的真实业务落地与并发量、高指标合理性、AI 编程工具依赖度等），给出诚实、务实且加分的口语回答。
+   - 保存为标准 Markdown 文件（`<姓名>-面试口语逐字稿与拷打话术.md`），并调用 [export_docx.ps1](./scripts/export_docx.ps1) 同步导出 Word 版本（`<姓名>-面试口语逐字稿与拷打话术.docx`）：
      ```powershell
      powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\resume-optimizer\scripts\export_docx.ps1" -MarkdownPath "<md_absolute_path>" -DocxPath "<docx_absolute_path>"
      ```
-   - 核验 `.md` 与 `.docx` 均已生成且字节数正常。
+   - 核验全部 `.md` 与 `.docx` 均已生成且字节数正常。
 
 ---
 
 ## Validation
 
 交付给用户前确认：
-- 所有输出文件（优化后 PDF 简历、HTML 源码、配套话术 `.md` 文档、配套话术 `.docx` Word 文档）均以可点击的 `file:///` Markdown 链接提供。
-- 优化说明中明确告知：哪些地方做了企业级升级、保留了哪些真实技术栈、以及面试时需注意对齐哪些口径。
+- 所有输出文件均以可点击的 `file:///` Markdown 链接提供：
+  1. 优化后 1–2 页 A4 PDF 简历 + HTML 源码；
+  2. 问题诊断与修改清单（`.md` + `.docx`）；
+  3. 面试口语逐字稿与拷打防御话术（`.md` + `.docx`）。
+- 在对话回复中简要概括核心雷区与企业级升级亮点，并提醒投递前需核对的个人口径项。

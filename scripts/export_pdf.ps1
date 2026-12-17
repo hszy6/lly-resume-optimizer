@@ -28,15 +28,14 @@ $candidates = @(
     "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
 )
 
-$browser = $null
+$availableBrowsers = @()
 foreach ($c in $candidates) {
     if (Test-Path -LiteralPath $c) {
-        $browser = $c
-        break
+        $availableBrowsers += $c
     }
 }
 
-if (-not $browser) {
+if ($availableBrowsers.Count -eq 0) {
     Write-Error "No Chromium browser (Chrome or Edge) found for headless PDF export."
     exit 1
 }
@@ -45,28 +44,25 @@ if (Test-Path -LiteralPath $PdfPath) {
     Remove-Item -LiteralPath $PdfPath -Force
 }
 
-$argsList = @(
-    "--headless=new",
-    "--disable-gpu",
-    "--no-pdf-header-footer",
-    "--print-to-pdf=`"$PdfPath`"",
-    "`"$fileUri`""
-)
+$usedBrowser = $null
+foreach ($browser in $availableBrowsers) {
+    & $browser --headless --no-sandbox --disable-gpu --no-pdf-header-footer "--print-to-pdf=$PdfPath" $fileUri 2>$null
 
-Start-Process -FilePath $browser -ArgumentList $argsList -Wait -NoNewWindow
-
-$deadline = (Get-Date).AddSeconds(10)
-while ((Get-Date) -lt $deadline) {
-    if (Test-Path -LiteralPath $PdfPath) {
-        $checkItem = Get-Item -LiteralPath $PdfPath -ErrorAction SilentlyContinue
-        if ($checkItem -and $checkItem.Length -gt 0) {
-            break
+    $deadline = (Get-Date).AddSeconds(10)
+    while ((Get-Date) -lt $deadline) {
+        if (Test-Path -LiteralPath $PdfPath) {
+            $checkItem = Get-Item -LiteralPath $PdfPath -ErrorAction SilentlyContinue
+            if ($checkItem -and $checkItem.Length -gt 0) {
+                $usedBrowser = $browser
+                break
+            }
         }
+        Start-Sleep -Milliseconds 250
     }
-    Start-Sleep -Milliseconds 250
+    if ($usedBrowser) { break }
 }
 
-if (-not (Test-Path -LiteralPath $PdfPath)) {
+if (-not $usedBrowser -or -not (Test-Path -LiteralPath $PdfPath)) {
     Write-Error "PDF export failed; output file was not created: $PdfPath"
     exit 1
 }
@@ -77,5 +73,5 @@ if ($item.Length -le 0) {
     exit 1
 }
 
-Write-Output "Exported PDF successfully using $browser"
+Write-Output "Exported PDF successfully using $usedBrowser"
 Write-Output ("File: {0} ({1} bytes)" -f $item.FullName, $item.Length)
