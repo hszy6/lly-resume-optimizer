@@ -24,7 +24,10 @@ function Assert-List($List, $Path) {
     }
 }
 $sections = @('summary','skills','work','projects','education','evaluation')
-if ($null -ne $Data.pages -and ([string]$Data.pages) -notmatch '^[12]$') { throw 'pages must be 1 or 2.' }
+if ($null -ne $Data.pages -and ($Data.pages -is [array] -or
+    ([string]$Data.pages) -notmatch '^(0|[1-9][0-9]*)$' -or $null -eq ($Data.pages -as [int]))) {
+    throw 'pages must be 0 (automatic) or a positive integer.'
+}
 Assert-Fields $Data ($sections + @('meta','pages','theme','labels','sectionOrder')) 'resume'
 Assert-Fields $Data.meta @('name','role','years','phone','email','location','items','links','photo') 'meta'
 Assert-Text $Data.meta.name 'meta.name'

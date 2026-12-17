@@ -3,7 +3,7 @@
     [string]$Template = 'auto',
     [string]$OutDir,
     [string]$BaseName,
-    [ValidateRange(0,2)][int]$Pages = 0,
+    [ValidateRange(0,2147483647)][int]$Pages = 0,
     [ValidateRange(0,24)][int]$BatchIndex = 0,
     [ValidateRange(0,3)][int]$Palette = 0,
     [switch]$HtmlOnly
@@ -16,10 +16,8 @@ $source = (Get-Item -LiteralPath $DataPath -ErrorAction Stop).FullName
 $json = [IO.File]::ReadAllText($source,[Text.Encoding]::UTF8)
 $data = ConvertFrom-Json -InputObject $json
 & (Join-Path $PSScriptRoot 'validate_resume.ps1') -Data $data
-if (!$Pages) {
-    if ($null -eq $data.pages) { $Pages = 2 }
-    elseif (([string]$data.pages) -match '^[12]$') { $Pages = $data.pages }
-    else { throw 'pages must be 1 or 2.' }
+if (!$PSBoundParameters.ContainsKey('Pages') -and $null -ne $data.pages) {
+    $Pages = [int]$data.pages
 }
 if (!$OutDir) { $OutDir = Split-Path -Parent $source }
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
@@ -60,7 +58,6 @@ foreach ($id in $targets) {
     $htmlPath = Join-Path $out "$name.html"
     $pdfPath = Join-Path $out "$name.pdf"
     if ($source -eq $htmlPath -or $source -eq $pdfPath) { throw 'Choose a separate input file.' }
-    # The three-page error fallback cannot pass the one/two-page export check.
     $html = @"
 <!doctype html>
 <html lang="zh-CN">
@@ -73,7 +70,7 @@ foreach ($id in $targets) {
 <body>
 $layout
 <div id="root" data-pages="$Pages" data-palette="$Palette"></div>
-<div id="failure"><p>渲染失败，请检查 resume.json 和浏览器兼容性。</p><div>排版失败</div><div>请勿投递</div></div>
+<div id="failure"><p>渲染失败，请检查 resume.json 和浏览器兼容性。</p></div>
 <script id="resume-data" type="application/json">$safe</script>
 <script>$engine</script>
 </body>
@@ -82,7 +79,7 @@ $layout
     $staging = Join-Path $out ('.render-' + [guid]::NewGuid().ToString('N') + '.html')
     [IO.File]::WriteAllText($staging,$html,[Text.UTF8Encoding]::new($false))
     if (!$HtmlOnly) {
-        & (Join-Path $PSScriptRoot 'export_pdf.ps1') -HtmlPath $staging -PdfPath $pdfPath -ExpectedPages $Pages
+        & (Join-Path $PSScriptRoot 'export_pdf.ps1') -HtmlPath $staging -PdfPath $pdfPath -ExpectedPages $Pages -VerifyLayout
     }
     [IO.File]::Copy($staging,$htmlPath,$true)
     [IO.File]::Delete($staging)

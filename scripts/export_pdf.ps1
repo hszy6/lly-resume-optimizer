@@ -1,7 +1,8 @@
 ﻿param(
     [Parameter(Mandatory = $true)][string]$HtmlPath,
     [Parameter(Mandatory = $true)][string]$PdfPath,
-    [ValidateRange(0,2)][int]$ExpectedPages = 0
+    [ValidateRange(0,2147483647)][int]$ExpectedPages = 0,
+    [switch]$VerifyLayout
 )
 $ErrorActionPreference = 'Stop'
 $html = (Get-Item -LiteralPath $HtmlPath -ErrorAction Stop).FullName
@@ -28,11 +29,20 @@ try {
         $arguments = @('--headless', '--disable-gpu', '--no-first-run','--no-default-browser-check',
             '--disable-background-networking', '--disable-extensions','--no-pdf-header-footer',
             "--user-data-dir=`"$profile`"", "--print-to-pdf=`"$draft`"", "`"$uri`"")
-        $proc = Start-Process -FilePath $browser -ArgumentList $arguments -WindowStyle Hidden -PassThru
+        # Capture the engine's success marker from the same load as the print.
+        if ($VerifyLayout) { $arguments = @('--dump-dom') + $arguments }
+        $start = [Diagnostics.ProcessStartInfo]::new($browser, ($arguments -join ' '))
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
+        $start.RedirectStandardOutput = [bool]$VerifyLayout
+        $proc = [Diagnostics.Process]::Start($start)
+        if ($VerifyLayout) { $dom = $proc.StandardOutput.ReadToEndAsync() }
         if (!$proc.WaitForExit(45000)) {
             $proc.Kill()
             throw 'Browser timed out after 45 seconds.'
         }
+        if ($VerifyLayout -and !$dom.Wait(5000)) { throw 'Browser output timed out.' }
         if ($proc.ExitCode -eq 0 -and [IO.File]::Exists($draft)) { break }
         if ([IO.File]::Exists($draft)) { [IO.File]::Delete($draft) }
     }
@@ -40,6 +50,15 @@ try {
     $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($draft))
     if (!$raw.StartsWith('%PDF-') -or $raw -notmatch '%%EOF\s*$') { throw 'Incomplete PDF export.' }
     $count = [regex]::Matches($raw, '/Type\s*/Page\b').Count
+    if ($VerifyLayout) {
+        $match = [regex]::Match($dom.Result, '<div id="root"[^>]* data-ready-pages="([1-9][0-9]*)"')
+        if (!$match.Success) {
+            throw "排版未通过。请用浏览器打开 $html 查看提示。原 PDF 已保留。"
+        }
+        $measured = [int]$match.Groups[1].Value
+        if (!$ExpectedPages) { $ExpectedPages = $measured }
+        if ($ExpectedPages -ne $measured) { throw "排版未通过（指定 $ExpectedPages 页，排版 $measured 页）。原 PDF 已保留。" }
+    }
     if ($ExpectedPages -and $count -ne $ExpectedPages) {
         throw "排版未通过（期望 $ExpectedPages 页）。请用浏览器打开 $html 查看提示，调整内容或页数。原 PDF 已保留。"
     }

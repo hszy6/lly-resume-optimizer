@@ -62,4 +62,3 @@ p, li, .stack, .result { text-wrap: pretty; }
 mark { color: #812b0a; background: #fff0cc; }
 .continued { font-weight: normal; font-size: .87em; color: var(--muted); }
 #failure { padding: 20mm; color: #912a16; }
-#failure div { break-before: page; }

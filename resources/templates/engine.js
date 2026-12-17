@@ -4,7 +4,7 @@
   const root = document.getElementById('root');
   const fail = document.getElementById('failure');
   const D = JSON.parse(document.getElementById('resume-data').textContent);
-  const pages = Number(root.dataset.pages);
+  const requested = Number(root.dataset.pages);
   const M = D.meta;
   const sidebar = !!document.getElementById('sidebar');
   const labels = {summary:'个人概述', skills:'专业技能', work:'工作经历', projects:'项目经历',
@@ -93,61 +93,90 @@
     const current = String(i + 1).padStart(2, '0');
     sheet.innerHTML = (sidebar ? '<aside><div class="flow"></div></aside>' : '') +
       '<main><div class="flow"></div></main><footer><span>' + id + '</span><b>' +
-      current + '　/　0' + pages + '</b></footer>';
+      current + '　/　</b></footer>';
     root.append(sheet);
     return sheet;
   }
 
-  // Measure each column against its actual printable rectangle. Keep whole entries
-  // together when possible. A long entry may split only between complete bullets.
-  function layout(sheets, selector, rows, headers, side) {
-    const frames = sheets.map(sheet => sheet.querySelector(selector));
-    const flows = frames.map(frame => frame.firstElementChild);
-    const limits = frames.map(frame => frame.getBoundingClientRect().height - 4);
-    function style(el, t) {
-      el.style.setProperty('--size', ((side ? 11.3 : 11.65) + 4.5 * Math.min(1,t)) + 'px');
-      el.style.setProperty('--leading', (1.32 + .34 * t).toFixed(3));
-      el.style.setProperty('--gap', (.52 + .86 * t) + 'em');
-      el.style.setProperty('--small', (.12 + .35 * t) + 'em');
-    }
-    function place(cut) {
-      flows[0].innerHTML = headers[0] + sections(rows.slice(0, cut));
-      if (pages === 2) flows[1].innerHTML = headers[1] + sections(rows.slice(cut));
-    }
-    if (pages === 1) place(rows.length);
-    else {
-      const start = side ? 0 : 1;
-      const end = rows.length - (side && !rows.length ? 0 : 1);
-      if (end < start) throw Error('内容不足，请指定 -Pages 1 或补充分段。');
-      let best = Infinity, selected = -1;
-      // Compare cuts at the same reference size, then fit each page more precisely.
-      flows.forEach(el => style(el,.35));
-      for (let i = start; i <= end; i++) {
-        place(i);
-        const [a,b] = flows.map((el,j) => el.getBoundingClientRect().height / limits[j]);
-        const splitsEntry = rows[i]?.index > 0;
-        const splitsSection = i && rows[i]?.key === rows[i-1]?.key;
-        const cost = Math.max(a,b) + (splitsEntry ? .145 : splitsSection ? .018 : 0);
-        if (cost >= best) continue;
-        flows.forEach(el => style(el,0));
-        const fits = flows.every((el,j) => el.getBoundingClientRect().height <= limits[j]);
-        flows.forEach(el => style(el,.35));
-        if (fits) { best = cost; selected = i; }
+function style(el, t, side) {
+    el.style.setProperty('--size', ((side ? 11.3 : 11.65) + 4.5 * Math.min(1,t)) + 'px');
+    el.style.setProperty('--leading', (1.32 + .34 * t).toFixed(3));
+    el.style.setProperty('--gap', (.52 + .86 * t) + 'em');
+    el.style.setProperty('--small', (.12 + .35 * t) + 'em');
+  }
+
+  // Measure a real page at reading size. reach[k] is the longest prefix that
+  // fits on k sheets. Work backwards within these bounds to balance short tails.
+  function column(sheet, selector, rows, headers) {
+    const frame = sheet.querySelector(selector), flow = frame.firstElementChild;
+    const side = selector === 'aside', limit = frame.getBoundingClientRect().height - 4;
+    const markup = (start, end, first) => headers[first ? 0 : 1] + sections(rows.slice(start,end));
+    function measure(t) {
+      style(flow,t,side);
+      function height(start, end, first = start === 0) {
+        flow.innerHTML = markup(start,end,first);
+        return flow.getBoundingClientRect().height;
       }
-      if (selected === -1) throw Error('两页放不下。请精简内容或选择更紧凑的版式。');
-      place(selected);
-    }
-    flows.forEach((el,i) => {
-      let lo = 0, hi = 1.2;
-      for (let n = 0; n < 10; n++) {
-        const t = (lo + hi) / 2;
-        style(el,t);
-        if (el.getBoundingClientRect().height <= limits[i]) lo = t; else hi = t;
+      const reach = [0];
+      while (reach.at(-1) < rows.length) {
+        const start = reach.at(-1);
+        let lo = start, hi = rows.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          if (height(start,mid) <= limit) lo = mid; else hi = mid - 1;
+        }
+        if (lo === start) return null;
+        reach.push(lo);
       }
-      style(el,lo);
-      if (el.getBoundingClientRect().height > limits[i] || [...el.querySelectorAll("section")].some(s => s.scrollWidth > s.clientWidth + 1))
-        throw Error('内容溢出，请精简内容、检查长链接或调整页数。');
-    });
+      return {reach, height, t};
+    }
+    let plan = measure(.34);
+    if (!plan || (requested && plan.reach.length - 1 > requested)) {
+      plan = measure(0);
+    } else if (!requested && plan.reach.length > 2) {
+      // Avoid adding a page for a few lines when modest tightening suffices.
+      const compact = measure(.20);
+      if (compact && compact.reach.length < plan.reach.length) plan = compact;
+    }
+    if (!plan) throw Error('单条内容超过一页，请拆成多个完整要点或更换版式。');
+    const {reach, height, t} = plan, minimum = reach.length - 1;
+    function fill(sheets) {
+      style(flow,t,side);
+      const count = Math.min(sheets.length, rows.length);
+      if (count < minimum) throw Error('指定页数放不下全部内容，请改用自动分页。');
+      const cuts = Array(count + 1).fill(0);
+      cuts[count] = rows.length;
+      const running = height(0,0,false);
+      for (let k = count; k > 1; k--) {
+        const end = cuts[k];
+        const target = (height(0,end) + (k - 1) * running) / k;
+        let best = Infinity;
+        for (let i = Math.min(reach[k-1] ?? end-1, end-1); i >= k-1; i--) {
+          const h = height(i,end);
+          if (h > limit) break;
+          const penalty = rows[i].index > 0 ? .15 : rows[i].key === rows[i-1].key ? .02 : 0;
+          const cost = Math.abs(target - h) / limit + penalty;
+          if (cost < best) { best = cost; cuts[k-1] = i; }
+          if (h > target + best * limit) break;
+        }
+        if (!cuts[k-1]) throw Error('无法按完整要点分页，请检查段落或调整页数。');
+      }
+      sheets.forEach((page,i) => {
+        const el = page.querySelector(selector).firstElementChild;
+        el.innerHTML = markup(cuts[i] ?? rows.length, cuts[i+1] ?? rows.length, i === 0);
+        let lo = t, hi = 1.2;
+        for (let n = 0; n < 10; n++) {
+          const mid = (lo + hi) / 2;
+          style(el,mid,side);
+          if (el.getBoundingClientRect().height <= limit) lo = mid; else hi = mid;
+        }
+        style(el,lo,side);
+        if (el.getBoundingClientRect().height > limit ||
+            [...el.querySelectorAll('section')].some(s => s.scrollWidth > s.clientWidth + 1))
+          throw Error('内容溢出，请检查长链接、单条内容或指定的页数。');
+      });
+    }
+    return {minimum, fill};
   }
   function render() {
     const theme = D.theme || {};
@@ -161,22 +190,40 @@
       if (val && /^#[a-f0-9]{6}$/i.test(val)) document.documentElement.style.setProperty('--'+k, val);
     });
     if (!allRows.length) throw Error('至少填写一项简历内容。');
-    const sheets = Array.from({length:pages}, (_, i) => createPage(i));
+const trial = createPage(0);
     const headers = [header(), '<div class="running"><b>' + esc(M.name) + '</b>' + span(M.role) + '</div>'];
+    const plain = ['', ''];
+    let main, side, pages;
     if (sidebar) {
-      let sideRows = allRows.filter(row => ['skills','education','evaluation'].includes(row.key));
-      if (allRows.length - sideRows.length < pages) sideRows = [];
-      const main = allRows.filter(row => !sideRows.includes(row));
-      layout(sheets, 'aside', sideRows, headers, true);
-      layout(sheets, 'main', main, ['', ''], false);
-    } else layout(sheets, 'main', allRows, headers, false);
+      const sideRows = allRows.filter(row => ['skills','education','evaluation'].includes(row.key));
+      const body = allRows.filter(row => !sideRows.includes(row));
+      // A narrow column should never force an empty main page.
+      if (body.length && body.length >= requested) {
+        try { side = column(trial, 'aside', sideRows, headers); }
+        catch { side = null; } // Retry long sidebar items in the wider column.
+        if (side && side.minimum <= (requested || body.length)) {
+          main = column(trial, 'main', body, plain);
+          pages = requested || Math.max(main.minimum, side.minimum);
+        }
+      }
+      if (!main) side = column(trial, 'aside', [], headers);
+    }
+    if (!main) {
+      main = column(trial, 'main', allRows, sidebar ? plain : headers);
+      pages = requested || main.minimum;
+    }
+    if (pages > allRows.length) throw Error('条目不足以分成指定页数，请改用自动分页。');
+    const sheets = Array.from({length:pages}, (_,i) => i ? createPage(i) : trial);
+    for (const sheet of sheets) sheet.querySelector('footer b').append(String(pages).padStart(2,'0'));
+    main.fill(sheets);
+    if (side) side.fill(sheets);
     for (const sheet of sheets) {
       const footer = sheet.querySelector('footer');
       if (footer.getBoundingClientRect().top <= sheet.querySelector('main').getBoundingClientRect().bottom ||
           sheet.scrollWidth > sheet.clientWidth + 1) throw Error('页脚或行宽超出安全区域。');
     }
     fail.remove();
-    root.dataset.ready = 'true';
+    root.dataset.readyPages = String(pages);
   }
   try { render(); } catch (error) {
     root.replaceChildren();

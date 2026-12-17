@@ -32,7 +32,7 @@
 | 05 | 森林绿通栏 | 深绿横向页眉和无框分节 |
 | 06 | 炭灰专业 | 酒红色标、右对齐信息栏和连续项目编号 |
 
-默认根据岗位与经验选版，不必先选模板。排版时按页测量并调整字号和间距。默认两页，内容精简时可用一页。导出后由助手逐页检查。
+默认根据岗位与经验选版，不必先选模板。排版时按页测量并调整字号和间距。按内容自动分页，简短简历可用一页，项目较多时可自然排到三页或更多。需要固定页数时可指定 `-Pages 3` 等正整数。导出后由助手逐页检查。
 
 ## 完整优化会得到什么
 
@@ -52,6 +52,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\render_resume.ps1 
 
 以上命令仅渲染[虚构样例](resources/example.json)。内容优化和面试稿由加载 [SKILL.md](SKILL.md) 的助手完成。脚本在本地生成成品，无需 Python、Word 或额外的 npm 包。把真实简历保存在仓库外，HTML 也含完整个人资料。
 
-开发者可运行 `.\tests\smoke.ps1 -OutDir .\output` 验证六版导出、批量轮换、单页与异常输入。
+开发者可运行 `.\tests\smoke.ps1 -OutDir .\output` 验证六版导出、批量轮换、自动分页、指定页数与异常输入。
 
-[字段、单页和批量命令](references/rendering.md) · [简历审查清单](references/audit-checklist.md) · [面试稿指南](references/interview-script-guide.md) · [MIT 许可证](LICENSE)
+[字段、分页和批量命令](references/rendering.md) · [简历审查清单](references/audit-checklist.md) · [面试稿指南](references/interview-script-guide.md) · [MIT 许可证](LICENSE)

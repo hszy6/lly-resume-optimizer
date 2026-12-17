@@ -11,7 +11,7 @@ UTF-8 JSON，键名区分大小写。省略不需要的字段。文字使用普�
 | `meta` | 必填对象。`name` 必填。`role`、`phone`、`email`、`location`、`photo` 为字符串，`years` 为非负数字，只供选版使用 |
 | `meta.items` | 字符串数组，用于展示经验、求职状态等 |
 | `meta.links` | 字符串数组，或由 `label`、`value` 组成的对象数组。按文本显示 |
-| `pages` | 1 或 2，默认 2。命令行 `-Pages` 优先 |
+| `pages` | 省略或设为 0 时自动分页。正整数指定确切页数。命令行 `-Pages` 优先 |
 | `summary` | 简短的个人概述字符串 |
 | `skills`、`evaluation` | 条目数组。每项为字符串，或 `{"title":"小标题","desc":"正文"}` |
 | `work`、`projects`、`education` | 对象数组。`title` 必填，用于公司、项目或学校名称。可选 `role`、`date`、`summary`、`stack`、`bullets`、`result`。日期也可用 `start` 和 `end` 代替 `date` |
@@ -20,7 +20,7 @@ UTF-8 JSON，键名区分大小写。省略不需要的字段。文字使用普�
 | `labels` | 自定义分节名，例如 `{"projects":"代表项目"}` |
 | `theme` | 可选的 `primary`、`accent`、`tint` 三种颜色，用 `#RRGGBB`。深色主色配浅底，确保对比度 |
 
-至少填写一个内容区。两页需要有可拆分的多个条目。单个段落过长时先拆成多个完整要点。不同页的正文高度分别测量，照片保持固定尺寸。
+至少填写一个内容区。根据内容量自动选择一页、两页或更多页，优先保持项目完整，避免单独留下标题。固定页数需要有足够的可拆分条目。单个段落过长时先拆成多个完整要点。不同页的正文高度分别测量，照片保持固定尺寸。
 
 ## 选版和调用
 
@@ -29,6 +29,12 @@ UTF-8 JSON，键名区分大小写。省略不需要的字段。文字使用普�
 ```powershell
 # 一份虚构数据预览六套，每套都有 HTML 和 PDF
 .\scripts\render_resume.ps1 -DataPath .\resources\example.json -Template all -OutDir .\output
+
+# 旧数据可能保留了固定页数。恢复自动分页时用 -Pages 0
+.\scripts\render_resume.ps1 -DataPath $json -Pages 0
+
+# 用户明确要求三页时才指定页数
+.\scripts\render_resume.ps1 -DataPath $json -Pages 3
 
 # 换版时沿用之前的内容，文件名自动附模板代号
 .\scripts\render_resume.ps1 -DataPath $json -Template 03 -BaseName '求职简历'
