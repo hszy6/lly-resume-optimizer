@@ -4,3 +4,7 @@ output/
 dist/
 .DS_Store
 Thumbs.db
+resume.json
+.render-*.html
+*-0[1-6]-*.html
+!resources/templates/*.html

@@ -1,0 +1,16 @@
+<style>
+:root { --primary: #223e5d; --accent: #b2864e; --tint: #f0f4f8; }
+.sheet::before { content: ""; position: absolute; inset: 0 0 auto; height: 2.1mm;
+  background: linear-gradient(90deg, var(--primary) 0 77%, var(--accent) 77%); }
+.role { padding: .18em .72em; font-size: 1em; background: var(--tint); border-radius: 1em; }
+h2 span { padding: .12em .85em; background: var(--primary); color: white; border-radius: 1em; font-size: .93em; }
+h2::after { background: var(--accent); }
+.projects article { border-left: 2px solid var(--accent); padding-left: .84em; }
+.result { padding: .22em .65em; background: var(--tint); }
+</style>
+<template id="header">
+  <header><div><div class="identity">{{name}}{{role}}</div>{{info}}</div>{{contacts}}{{photo}}</header>
+</template>
+<template id="entry">
+  <div class="heading">{{title}}<div class="details">{{role}}{{date}}</div></div>{{body}}
+</template>

@@ -1,77 +1,55 @@
-param(
-    [Parameter(Mandatory = $true)]
-    [string]$HtmlPath,
-
-    [Parameter(Mandatory = $true)]
-    [string]$PdfPath
+﻿param(
+    [Parameter(Mandatory = $true)][string]$HtmlPath,
+    [Parameter(Mandatory = $true)][string]$PdfPath,
+    [ValidateRange(0,2)][int]$ExpectedPages = 0
 )
-
-$ErrorActionPreference = "Stop"
-
-if (-not (Test-Path -LiteralPath $HtmlPath)) {
-    Write-Error "HTML file not found: $HtmlPath"
-    exit 1
-}
-
-$resolvedHtml = (Resolve-Path -LiteralPath $HtmlPath).Path
-$fileUri = [System.Uri]::new($resolvedHtml).AbsoluteUri
-
-$pdfDir = Split-Path -Parent $PdfPath
-if ($pdfDir -and -not (Test-Path -LiteralPath $pdfDir)) {
-    New-Item -ItemType Directory -Path $pdfDir -Force | Out-Null
-}
-
-$candidates = @(
-    "C:\Program Files\Google\Chrome\Application\chrome.exe",
-    "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
-)
-
-$availableBrowsers = @()
-foreach ($c in $candidates) {
-    if (Test-Path -LiteralPath $c) {
-        $availableBrowsers += $c
+$ErrorActionPreference = 'Stop'
+$html = (Get-Item -LiteralPath $HtmlPath -ErrorAction Stop).FullName
+$pdf = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PdfPath)
+if ($pdf -eq $html -or [IO.Path]::GetExtension($pdf) -ne '.pdf') { throw 'Choose a separate .pdf file.' }
+$dir = [IO.Path]::GetDirectoryName($pdf)
+[IO.Directory]::CreateDirectory($dir) | Out-Null
+$browsers = foreach ($base in @($env:ProgramFiles, [Environment]::GetEnvironmentVariable('ProgramFiles(x86)'), $env:LOCALAPPDATA)) {
+    if (!$base) { continue }
+    foreach ($path in 'Google\Chrome\Application\chrome.exe','Microsoft\Edge\Application\msedge.exe') {
+        $exe = Join-Path $base $path
+        if (Test-Path -LiteralPath $exe -PathType Leaf) { $exe }
     }
 }
+if (!$browsers) { throw 'Install Chrome or Edge to export PDF.' }
 
-if ($availableBrowsers.Count -eq 0) {
-    Write-Error "No Chromium browser (Chrome or Edge) found for headless PDF export."
-    exit 1
-}
-
-if (Test-Path -LiteralPath $PdfPath) {
-    Remove-Item -LiteralPath $PdfPath -Force
-}
-
-$usedBrowser = $null
-foreach ($browser in $availableBrowsers) {
-    & $browser --headless --no-sandbox --disable-gpu --no-pdf-header-footer "--print-to-pdf=$PdfPath" $fileUri 2>$null
-
-    $deadline = (Get-Date).AddSeconds(10)
-    while ((Get-Date) -lt $deadline) {
-        if (Test-Path -LiteralPath $PdfPath) {
-            $checkItem = Get-Item -LiteralPath $PdfPath -ErrorAction SilentlyContinue
-            if ($checkItem -and $checkItem.Length -gt 0) {
-                $usedBrowser = $browser
-                break
-            }
+# Isolate parallel jobs from both the user's browser and previous exports.
+$job = 'resume-' + [guid]::NewGuid().ToString('N')
+$profile = Join-Path ([IO.Path]::GetTempPath()) $job
+$draft = Join-Path $dir ($job + '.pdf')
+$uri = [uri]::new($html).AbsoluteUri
+try {
+    foreach ($browser in $browsers) {
+        $arguments = @('--headless', '--disable-gpu', '--no-first-run','--no-default-browser-check',
+            '--disable-background-networking', '--disable-extensions','--no-pdf-header-footer',
+            "--user-data-dir=`"$profile`"", "--print-to-pdf=`"$draft`"", "`"$uri`"")
+        $proc = Start-Process -FilePath $browser -ArgumentList $arguments -WindowStyle Hidden -PassThru
+        if (!$proc.WaitForExit(45000)) {
+            $proc.Kill()
+            throw 'Browser timed out after 45 seconds.'
         }
-        Start-Sleep -Milliseconds 250
+        if ($proc.ExitCode -eq 0 -and [IO.File]::Exists($draft)) { break }
+        if ([IO.File]::Exists($draft)) { [IO.File]::Delete($draft) }
     }
-    if ($usedBrowser) { break }
+    if (![IO.File]::Exists($draft)) { throw "PDF export failed for $html" }
+    $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($draft))
+    if (!$raw.StartsWith('%PDF-') -or $raw -notmatch '%%EOF\s*$') { throw 'Incomplete PDF export.' }
+    $count = [regex]::Matches($raw, '/Type\s*/Page\b').Count
+    if ($ExpectedPages -and $count -ne $ExpectedPages) {
+        throw "排版未通过（期望 $ExpectedPages 页）。请用浏览器打开 $html 查看提示，调整内容或页数。原 PDF 已保留。"
+    }
+    [IO.File]::Copy($draft,$pdf,$true)
+    Write-Output "Exported $count page(s): $pdf"
+} finally {
+    if ([IO.File]::Exists($draft)) { [IO.File]::Delete($draft) }
+    $tmp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+    if ((Test-Path -LiteralPath $profile) -and ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($profile)) -eq $tmp) -and
+        ([IO.Path]::GetFileName($profile) -eq $job)) {
+        Remove-Item -LiteralPath $profile -Force -Recurse -ErrorAction SilentlyContinue
+    }
 }
-
-if (-not $usedBrowser -or -not (Test-Path -LiteralPath $PdfPath)) {
-    Write-Error "PDF export failed; output file was not created: $PdfPath"
-    exit 1
-}
-
-$item = Get-Item -LiteralPath $PdfPath
-if ($item.Length -le 0) {
-    Write-Error "PDF export produced an empty file: $PdfPath"
-    exit 1
-}
-
-Write-Output "Exported PDF successfully using $usedBrowser"
-Write-Output ("File: {0} ({1} bytes)" -f $item.FullName, $item.Length)

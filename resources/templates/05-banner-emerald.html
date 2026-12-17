@@ -1,0 +1,24 @@
+<style>
+:root { --primary: #124e3d; --accent: #237353; --tint: #e5f3ec; }
+.sheet { padding-top: 0; }
+header, .running { margin-inline: -13mm; padding: 7mm 13mm; background: var(--primary); color: white; }
+header { align-items: center; }
+header h1, header .role, header .contacts, header .info { color: white; }
+header .info { display: block; flex-shrink: 0; max-width: 40%; text-align: right; padding-left: 1.3em; border-left: 1px solid #ffffff70; }
+header .info:empty { display: none; }
+.info span { display: block; }
+.contacts { display: flex; }
+.running { padding-block: 4mm; border: 0; }
+h2 { font-size: 1.21em; gap: .53em; }
+h2::before { content: ""; height: .22em; width: 1.36em; background: var(--accent); }
+h2::after { display: none; }
+.details { color: var(--accent); }
+.result { color: var(--primary); background: var(--tint); padding: .28em .65em; }
+li::before { border-radius: 0; }
+</style>
+<template id="header">
+  <header>{{photo}}<div>{{name}}{{role}}{{contacts}}</div>{{info}}</header>
+</template>
+<template id="entry">
+  <div class="heading">{{title}}{{date}}</div><div class="details">{{role}}</div>{{body}}
+</template>

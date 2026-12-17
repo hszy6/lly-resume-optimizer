@@ -1,0 +1,22 @@
+<style>
+:root { --primary: #161c26; --accent: #244caa; --tint: #e1e8f8; --ink: #151922; }
+.sheet { padding-inline: 15mm; }
+header { justify-content: center; text-align: center; }
+h1, h3 { font-family: Georgia, "SimSun", serif; }
+h1 { letter-spacing: .17em; }
+.role { font-size: 1.06em; color: var(--accent); }
+.info, .contacts { display: flex; justify-content: center; }
+header .contacts span + span::before { content: "/"; padding-right: 1em; color: var(--accent); }
+h2 { border-bottom: 1px solid var(--primary); padding-bottom: .13em; font-size: 1.1em; letter-spacing: .14em; }
+h2::after { display: none; }
+.details { color: var(--accent); }
+time { font-family: Consolas, monospace; font-size: .94em; }
+li::before { width: .46em; height: 1px; top: .74em; }
+.stack { border-bottom: 1px dotted var(--tint); }
+</style>
+<template id="header">
+  <header>{{photo}}<div>{{name}}{{role}}{{contacts}}{{info}}</div></header>
+</template>
+<template id="entry">
+  <div class="heading"><div class="identity">{{title}}</div>{{date}}</div><div class="details">{{role}}</div>{{body}}
+</template>

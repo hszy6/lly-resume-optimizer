@@ -1,0 +1,24 @@
+<style>
+:root { --primary: #2c2931; --accent: #873448; --tint: #f5edf0; }
+header { border-bottom: 3px double var(--primary); align-items: center; }
+h1 { font-family: Cambria, "SimSun", serif; font-size: 2.45em; letter-spacing: .12em; }
+.role { margin-top: .18em; color: var(--accent); font-weight: 500; }
+.record { text-align: right; max-width: 58%; }
+.record .info { justify-content: flex-end; }
+h2 { border-left: .42em solid var(--accent); padding-left: .65em; letter-spacing: .12em; }
+h2::after { display: none; }
+.heading { padding-bottom: .23em; border-bottom: 1px solid var(--line); }
+.details { flex-direction: row-reverse; }
+time, .result b { color: var(--accent); font-weight: 600; }
+.projects h3[data-number]::before { content: attr(data-number); margin-right: .55em; color: var(--accent);
+  font-family: Georgia, serif; font-weight: normal; }
+li { padding-left: 1.14em; }
+li::before { width: .53em; height: .12em; border-radius: 0; top: .7em; }
+.stack { background: var(--tint); display: inline-block; padding: .1em .48em; }
+</style>
+<template id="header">
+  <header><div>{{name}}{{role}}</div><div class="record">{{contacts}}{{info}}</div>{{photo}}</header>
+</template>
+<template id="entry">
+  <div class="heading">{{title}}<div class="details">{{date}}{{role}}</div></div>{{body}}
+</template>

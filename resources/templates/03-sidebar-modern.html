@@ -1,0 +1,31 @@
+<style>
+:root { --primary: #203f55; --accent: #057b80; --tint: #e9f3f4; }
+.sheet { grid-template-columns: 51mm minmax(0, 1fr); gap: 12mm; padding-inline: 8mm 10mm;
+  background: linear-gradient(90deg, var(--tint) 0 65mm, white 65mm); }
+aside header, aside .info, aside .heading, aside .details { display: block; }
+aside .info span, aside time, aside .running, aside .running span { display: block; }
+aside .running b { font-size: 1.23em; color: var(--primary); }
+aside .role, aside .running span, aside .info span, aside .contacts span, aside li .key { text-wrap: balance; }
+aside .info span, aside .contacts span { font-size: .96em; }
+aside header { border-bottom: 2px solid var(--accent); }
+aside .role { font-size: 1.06em; margin: .36em 0 .6em; }
+aside .contacts { margin-top: .65em; }
+aside h2 { font-size: 1.08em; color: var(--accent); }
+aside li { padding: 0; margin-top: .55em; }
+aside li::before, aside h2::after { display: none; }
+aside li .key { display: table; padding: .06em .42em; margin-bottom: .22em; background: var(--primary);
+  color: white; font-size: .93em; border-radius: .14em; }
+aside .key .sep { display: none; }
+main h2::before { content: ""; width: .56em; height: .56em; background: var(--accent); transform: rotate(45deg); }
+main h2 { color: var(--accent); }
+main .details { justify-content: space-between; }
+main .result { border-left: .18em solid var(--accent); padding-left: .6em; }
+footer { left: 71mm; right: 10mm; }
+</style>
+<template id="header">
+  <header>{{photo}}{{name}}{{role}}{{info}}{{contacts}}</header>
+</template>
+<template id="entry">
+  {{title}}<div class="details">{{role}}{{date}}</div>{{body}}
+</template>
+<template id="sidebar"></template>
