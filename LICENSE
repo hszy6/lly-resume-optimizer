@@ -1,21 +1,53 @@
-MIT License
+lly-resume-optimizer 个人非商业使用许可协议
+版本 1.0  |  2026 年 12 月 19 日
 
 Copyright (c) 2026 resume-optimizer contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+个人非商业使用免费。未经权利人事先书面授权，禁止商用。
+本版本采用本协议。项目说明中如仍有“MIT 许可证”旧链接文字，该文字仅为历史标注。
+本协议不改变此前已按 MIT 许可证授予的权利。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+一、适用范围
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+本协议适用于随本协议提供的 lly-resume-optimizer 技能，包括权利人有权许可的
+代码、脚本、提示词、简历模板、文档及示例。另行标明许可的第三方材料按其原许可执行。
+
+二、个人免费使用
+
+自然人可以为个人非商业目的免费下载、安装、运行、备份和修改本项目，也可在个人
+使用的 AI 工具中加载本项目。允许用于学习、求职、面试准备，以及非经营性的无偿互助。
+
+个人可以编辑、打印、投递和展示为本人求职生成的简历等材料，无需在这些材料中附上
+本协议或署名。求职、应聘和受雇取得薪酬本身不属于本协议所说的商业使用。
+权利人不因本协议取得用户提交的简历、个人信息或其他用户材料的权利。
+
+三、商业使用须事先取得书面授权
+
+以获取直接或间接商业利益为目的，或将本项目用于经营活动，均属于商业使用。
+以下行为无论使用原版、修改版还是其中的实质性部分，均须事先取得权利人的书面授权。
+
+1. 收费提供简历制作、诊断、优化、面试辅导或其他代办服务。
+2. 出售、出租、转售本项目或其中的模板、提示词、脚本，或将其打包进付费资料。
+3. 将本项目接入商业网站、应用、API、智能体、SaaS 平台或企业内部经营流程。
+4. 将本项目用于收费课程、培训、咨询、会员权益，或作为获客、推广付费业务的工具。
+
+改名、修改、重新包装、免费试用或不对本项目单独收费，均不免除上述授权要求。
+个人购买通用 AI 工具或模型服务用于本人非商业求职，不因此被认定为商业使用。
+
+四、分享与授权申请
+
+欢迎分享项目官方链接 https://github.com/hszy6/lly-resume-optimizer 。
+在 GitHub 上查看、派生（Fork）等平台内操作遵循 GitHub 服务条款。
+复制本项目或其实质性部分时，应保留原有版权声明和本协议。
+除本协议明确许可或适用法律另有规定外，其他用途包括机构使用、对外分发副本及
+再许可，须另行取得权利人的许可。
+
+可通过上述仓库的 Issues 联系维护者申请授权，说明拟使用的版本、用途和范围。
+请勿在公开留言中提交真实简历、联系方式或其他敏感信息。提交申请不代表获得授权。
+
+五、权利保留与免责声明
+
+本协议授予的使用许可为非独占、不可转让的许可。未明确授予的权利由权利人保留。
+违反本协议者须停止未经许可的使用。法律规定不得排除或限制的权利和责任不受影响。
+本项目按现状提供。在适用法律允许的范围内，权利人不保证输出准确、适合特定用途
+或带来面试或录用机会。使用者应自行核实生成内容，并妥善保护个人信息。
