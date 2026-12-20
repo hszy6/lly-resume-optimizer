@@ -54,4 +54,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\render_resume.ps1 
 
 开发者可运行 `.\tests\smoke.ps1 -OutDir .\output` 验证六版导出、批量轮换、自动分页、指定页数与异常输入。
 
-[字段、分页和批量命令](references/rendering.md) · [简历审查清单](references/audit-checklist.md) · [面试稿指南](references/interview-script-guide.md) · [MIT 许可证](LICENSE)
+[字段、分页和批量命令](references/rendering.md) · [简历审查清单](references/audit-checklist.md) · [面试稿指南](references/interview-script-guide.md) · [个人非商业使用许可](LICENSE)
